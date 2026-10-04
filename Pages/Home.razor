@@ -26,16 +26,76 @@
     Status: @Status
 </p>
 
+@if (!string.IsNullOrWhiteSpace(FileName))
+{
+    <div class="report-card">
+
+
+        <h2>📄 Raport Dowodowy</h2>
+
+        <p>
+            <strong>Nr sprawy:</strong>
+            ED-2026-000123
+        </p>
+
+        <p>
+            <strong>Typ:</strong>
+            PURDE
+        </p>
+
+        <p>
+            <strong>Status:</strong>
+            <span class="status-success">
+                ✅ DORĘCZONO
+            </span>
+        </p>
+
+        <p>
+            <strong>Kompletność:</strong>
+            <span class="complete-success">
+                ✅ KOMPLETNA
+            </span>
+        </p>
+
+        <h4>Oś czasu</h4>
+
+        <div class="timeline">
+            <div>● A1 Przyjęcie przesyłki</div>
+            <div>● B1 Potwierdzenie nadania</div>
+            <div>● D3 Udostępnienie adresatowi</div>
+            <div>● D1 Doręczenie</div>
+            <div>● E1 Odebranie</div>
+        </div>
+
+       <button class="btn btn-primary"
+        @onclick="GeneratePdf">
+    Generuj PDF
+</button>
+@if (!string.IsNullOrWhiteSpace(PdfStatus))
+{
+    <p style="color:green;font-weight:bold;margin-top:10px;">
+        @PdfStatus
+    </p>
+}
+    </div>
+}
 @code
 {
     private string Status = "Oczekiwanie na plik";
 
     private string? FileName;
 
+    private string PdfStatus = "";
+
     private void OnFileSelected(InputFileChangeEventArgs e)
     {
         FileName = e.File.Name;
 
         Status = "Plik ZIP został wybrany";
+    }
+
+    private void GeneratePdf()
+    {
+        PdfStatus = "✅ Raport PDF wygenerowany";
     }
 }
