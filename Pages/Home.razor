@@ -1,0 +1,41 @@
+﻿@page "/"
+@using Microsoft.AspNetCore.Components.Forms
+
+<PageTitle>Generator Raportów Dowodowych e‑Doręczeń</PageTitle>
+
+<h1>Generator Raportów Dowodowych e‑Doręczeń</h1>
+
+<p>
+    Wczytaj ZIP z dowodami e‑Doręczeń i przeanalizuj przebieg doręczenia.
+</p>
+
+<hr />
+
+<InputFile OnChange="OnFileSelected"
+           accept=".zip" />
+
+@if (!string.IsNullOrWhiteSpace(FileName))
+{
+    <p>
+        Wybrany plik:
+        <strong>@FileName</strong>
+    </p>
+}
+
+<p>
+    Status: @Status
+</p>
+
+@code
+{
+    private string Status = "Oczekiwanie na plik";
+
+    private string? FileName;
+
+    private void OnFileSelected(InputFileChangeEventArgs e)
+    {
+        FileName = e.File.Name;
+
+        Status = "Plik ZIP został wybrany";
+    }
+}
