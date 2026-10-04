@@ -5,7 +5,7 @@ var e=!1;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,
   "mainAssemblyName": "eDorReport",
   "applicationEnvironment": "Development",
   "resources": {
-    "hash": "sha256-Gn2AvtLqZBFJm35t/vo6R5DlEYE2Dn9m4LUqmv3dysk=",
+    "hash": "sha256-+elDN5L9dEQfuleQxDyMaRHQADnkSdl6eoBqC+F9GR8=",
     "jsModuleNative": [
       {
         "name": "dotnet.native.b6l13xorvf.js"
@@ -212,6 +212,12 @@ var e=!1;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,
         "virtualPath": "Microsoft.JSInterop.WebAssembly.wasm",
         "name": "Microsoft.JSInterop.WebAssembly.wrc8eavzcp.wasm",
         "hash": "sha256-VCeDTHijW2LZG2I156kMtdK6hB6/aOgO0CadhOOUpaA=",
+        "cache": "force-cache"
+      },
+      {
+        "virtualPath": "QuestPDF.wasm",
+        "name": "QuestPDF.dx9zqjibip.wasm",
+        "hash": "sha256-/3xgxj3KRmG7pWlk6xRYTsRXx6KGuQ25zAOErA7hBu8=",
         "cache": "force-cache"
       },
       {
@@ -1242,16 +1248,16 @@ var e=!1;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,
       },
       {
         "virtualPath": "eDorReport.wasm",
-        "name": "eDorReport.lcs9t9tee6.wasm",
-        "hash": "sha256-O7f/GGLzc4CfZRtQa4QW9WosQG1gx3fIUZItcJBjFFc=",
+        "name": "eDorReport.ai8h3tbjza.wasm",
+        "hash": "sha256-rtNSUK2zTyOjg9g+5jcFnpQIDEH1hNXkrKyS1qFK7JA=",
         "cache": "force-cache"
       }
     ],
     "pdb": [
       {
         "virtualPath": "eDorReport.pdb",
-        "name": "eDorReport.ev0cpz2crl.pdb",
-        "hash": "sha256-atRlinXuqKwHF6jrokOgMnuBVKdJs3Wz16vIr4fIfZI=",
+        "name": "eDorReport.j2rt35genl.pdb",
+        "hash": "sha256-tTp19sXAer2cudQ7qDvnqGQaFZQgTTE+Ow7qakvLf1w=",
         "cache": "force-cache"
       }
     ],
