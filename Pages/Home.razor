@@ -1,5 +1,13 @@
 ﻿@page "/"
+
 @using Microsoft.AspNetCore.Components.Forms
+@using eDorReport.Models
+@using eDorReport.Services
+
+@inject ZipService ZipService
+@inject XmlParserService XmlParserService
+@inject CompletenessService CompletenessService
+
 
 <PageTitle>Generator Raportów Dowodowych e‑Doręczeń</PageTitle>
 
@@ -12,7 +20,7 @@
 <hr />
 
 <InputFile OnChange="OnFileSelected"
-           accept=".zip" />
+           accept=".zip,.xml" />
 
 @if (!string.IsNullOrWhiteSpace(FileName))
 {
@@ -25,7 +33,19 @@
 <p>
     Status: @Status
 </p>
+@if (Events.Any())
+{
+    <h4>Odczytane zdarzenia</h4>
 
+    @foreach (var item in Events)
+    {
+        <div>
+            @item.Code |
+            @item.EventTime |
+            @item.EventId
+        </div>
+    }
+}
 @if (!string.IsNullOrWhiteSpace(FileName))
 {
     <div class="report-card">
@@ -53,22 +73,39 @@
             </span>
         </p>
 
-        <p>
-            <strong>Kompletność:</strong>
-            <span class="complete-success">
-                ✅ KOMPLETNA
-            </span>
-        </p>
+       <p>
+    <strong>Kompletność:</strong>
+
+    @if (IsComplete)
+    {
+        <span class="complete-success">
+            ✅ KOMPLETNA
+        </span>
+    }
+    else
+    {
+        <span style="color:red;font-weight:bold;">
+            ⚠ NIEKOMPLETNA
+        </span>
+    }
+
+</p>
 
         <h4>Oś czasu</h4>
 
-        <div class="timeline">
-            <div>● A1 Przyjęcie przesyłki</div>
-            <div>● B1 Potwierdzenie nadania</div>
-            <div>● D3 Udostępnienie adresatowi</div>
-            <div>● D1 Doręczenie</div>
-            <div>● E1 Odebranie</div>
+       <div class="timeline">
+
+    @foreach (var item in Events)
+    {
+        <div>
+            ● @item.Code
+            -
+            @item.Name
+            (@item.EventTime.ToString("dd.MM.yyyy HH:mm"))
         </div>
+    }
+
+</div>
 
        <button class="btn btn-primary"
         @onclick="GeneratePdf">
@@ -90,12 +127,85 @@
 
     private string PdfStatus = "";
 
-    private void OnFileSelected(InputFileChangeEventArgs e)
+    private bool IsComplete = false;
+
+    private List<DeliveryEvent> Events =
+        new List<DeliveryEvent>();
+
+
+  private async Task OnFileSelected(
+    InputFileChangeEventArgs e)
+{
+    try
     {
+        var extension =
+    Path.GetExtension(e.File.Name)
+        .ToLower();
+        
         FileName = e.File.Name;
 
-        Status = "Plik ZIP został wybrany";
+        Status = "Przetwarzanie ZIP...";
+
+       using var uploadedStream =
+    e.File.OpenReadStream(
+        maxAllowedSize: 50 * 1024 * 1024);
+
+using var memoryStream =
+    new MemoryStream();
+
+await uploadedStream.CopyToAsync(memoryStream);
+
+memoryStream.Position = 0;
+
+Events.Clear();
+
+if (extension == ".zip")
+{
+    var xmlFiles =
+        await ZipService
+            .ReadXmlFilesAsync(memoryStream);
+
+    foreach (var xmlFile in xmlFiles)
+    {
+        var deliveryEvent =
+            XmlParserService.Parse(
+                xmlFile.Content,
+                xmlFile.FileName);
+
+        Events.Add(deliveryEvent);
     }
+}
+else if (extension == ".xml")
+{
+    using var reader =
+        new StreamReader(memoryStream);
+
+    var xmlContent =
+        await reader.ReadToEndAsync();
+
+    var deliveryEvent =
+        XmlParserService.Parse(
+            xmlContent,
+            e.File.Name);
+
+    Events.Add(deliveryEvent);
+}
+
+Events = Events
+    .OrderBy(x => x.EventTime)
+    .ToList();
+
+    IsComplete =
+    CompletenessService.IsComplete(Events);
+
+        Status =
+            $"Wczytano {Events.Count} zdarzeń";
+    }
+    catch (Exception ex)
+    {
+        Status = $"Błąd: {ex.Message}";
+    }
+}
 
     private void GeneratePdf()
     {

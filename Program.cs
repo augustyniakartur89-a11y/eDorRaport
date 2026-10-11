@@ -12,6 +12,9 @@ builder.Services.AddScoped(sp => new HttpClient
 });
 
 builder.Services.AddScoped<ZipService>();
+builder.Services.AddScoped<XmlParserService>();
 builder.Services.AddScoped<PdfService>();
+builder.Services.AddScoped<CompletenessService>();
+
 
 await builder.Build().RunAsync();

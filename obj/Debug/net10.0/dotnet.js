@@ -5,7 +5,7 @@ var e=!1;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,
   "mainAssemblyName": "eDorReport",
   "applicationEnvironment": "Development",
   "resources": {
-    "hash": "sha256-AyyYYL+6/kmMS3reL5YeuyrdXrL12++DMkiy8mjZG3E=",
+    "hash": "sha256-xhRi6XOij4MVDtz8vOVq6yWqkkkOrNesv24TiQeS3dI=",
     "jsModuleNative": [
       {
         "name": "dotnet.native.b6l13xorvf.js"
@@ -1248,16 +1248,16 @@ var e=!1;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,
       },
       {
         "virtualPath": "eDorReport.wasm",
-        "name": "eDorReport.46ma78uzcw.wasm",
-        "hash": "sha256-REr95lzIfX2HKYgMiTc1qm7cK1ZAE7OSCKqMijmhYS4=",
+        "name": "eDorReport.a57b29nhu4.wasm",
+        "hash": "sha256-ElHa3lz9ceX9Q6r2P2W54cNGZWAVxEyt8I9X7AXfAEU=",
         "cache": "force-cache"
       }
     ],
     "pdb": [
       {
         "virtualPath": "eDorReport.pdb",
-        "name": "eDorReport.d2qcfirmnf.pdb",
-        "hash": "sha256-C8oTwFwqkmmU7/mbwJb+DmrYhyCxzxVIzKAKNU5woJA=",
+        "name": "eDorReport.vcsaray6x1.pdb",
+        "hash": "sha256-8U4/QMtl8FyaEbkfEUKdKDswhbx65LRV5rpR/erG0rY=",
         "cache": "force-cache"
       }
     ],

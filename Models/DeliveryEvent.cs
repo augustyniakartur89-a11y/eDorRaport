@@ -11,4 +11,13 @@ public class DeliveryEvent
     public DateTime EventTime { get; set; }
 
     public string Description { get; set; } = string.Empty;
+
+    public string MessageIdentifier { get; set; }
+        = string.Empty;
+
+    public TimeSpan? DurationFromPrevious
+    {
+        get;
+        set;
+    }
 }
