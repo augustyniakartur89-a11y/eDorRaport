@@ -20,6 +20,12 @@ public class DeliveryReport
 
     public bool IsComplete { get; set; }
 
+    public string Status { get; set; } = "";
+
+    public string ProcessState { get; set; } = "";
+
+    public DateTime GeneratedAt { get; set; }
+
     public List<DeliveryEvent> Events
     {
         get;

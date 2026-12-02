@@ -1,15 +1,14 @@
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using eDorReport.Models;
 
 namespace eDorReport.Services;
 
 public class PdfService
 {
     public byte[] GenerateReport(
-        string messageId,
-        string status,
-        string completeness)
+        DeliveryReport report)
     {
         return Document.Create(container =>
         {
@@ -20,31 +19,42 @@ public class PdfService
                 page.Content()
                     .Column(column =>
                     {
-                        column.Item().Text("Raport Dowodowy e‑Doręczenia")
+                        column.Item()
+                            .Text("Raport Dowodowy e‑Doręczenia")
                             .FontSize(20)
                             .Bold();
 
                         column.Item().PaddingTop(10);
 
-                        column.Item().Text($"Identyfikator wiadomości: {messageId}");
+                        column.Item().Text(
+                            $"Identyfikator wiadomości: {report.MessageIdentifier}");
 
-                        column.Item().Text($"Data analizy: {DateTime.Now:dd.MM.yyyy HH:mm}");
+                        column.Item().Text(
+                            $"Nadawca: {report.Sender}");
 
-                        column.Item().Text($"Status: {status}");
+                        column.Item().Text(
+                            $"Adresat: {report.Recipient}");
 
-                        column.Item().Text($"Kompletność: {completeness}");
+                        column.Item().Text(
+                            $"Status: {report.Status}");
+
+                        column.Item().Text(
+                            $"Stan procesu: {report.ProcessState}");
 
                         column.Item().PaddingTop(10);
 
                         column.Item().Text("Oś czasu:");
 
-                        column.Item().Text("A1 Przyjęcie przesyłki");
-                        column.Item().Text("B1 Potwierdzenie nadania");
-                        column.Item().Text("D3 Udostępnienie adresatowi");
-                        column.Item().Text("D1 Doręczenie");
-                        column.Item().Text("E1 Odebranie");
+                        foreach (var item in report.Events)
+                        {
+                            column.Item().Text(
+                                $"{item.EventTime:dd.MM.yyyy HH:mm} | " +
+                                $"{item.Code} | " +
+                                $"{item.Name}");
+                        }
                     });
             });
         }).GeneratePdf();
+        
     }
 }

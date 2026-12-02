@@ -6,12 +6,18 @@
 
 @inject ZipService ZipService
 @inject XmlParserService XmlParserService
-@inject CompletenessService CompletenessService
+@inject PdfService PdfService
 
 
 <PageTitle>Generator Raportów Dowodowych e‑Doręczeń</PageTitle>
 
-<h1>Generator Raportów Dowodowych e‑Doręczeń</h1>
+<h1>eDorRaport</h1>
+
+<p style="
+font-size:1.1rem;
+color:#666;">
+    System analizy dowodów e‑Doręczeń
+</p>
 
 <p>
     Wczytaj ZIP z dowodami e‑Doręczeń i przeanalizuj przebieg doręczenia.
@@ -21,6 +27,34 @@
 
 <InputFile OnChange="OnFileSelected"
            accept=".zip,.xml" />
+<hr />
+
+<div style="
+    margin-top:20px;
+    padding:15px;
+    background:#f8f9fa;
+    border-radius:6px;
+    font-size:0.9rem;">
+
+    <h5>ℹ️ O programie</h5>
+
+    <p>
+        eDorReport jest narzędziem do analizy dowodów
+        e‑Doręczeń umożliwiającym odczyt plików ZIP oraz XML,
+        analizę przebiegu procesu doręczenia, identyfikację
+        nadawcy i adresata, rozpoznawanie błędów technicznych
+        oraz ocenę statusu przesyłki.
+    </p>
+
+    <p>
+        <strong>Wersja:</strong> v1.0 RC
+    </p>
+
+    <p>
+        <strong>Autor:</strong> Artur Augustyniak
+    </p>
+
+</div>
 
 @if (!string.IsNullOrWhiteSpace(FileName))
 {
@@ -37,15 +71,68 @@
 {
     <h4>Odczytane zdarzenia</h4>
 
-    @foreach (var item in Events)
-    {
-        <div>
-            @item.Code |
-            @item.EventTime |
-            @item.EventId
+  @foreach (var item in Events)
+{
+    <div style="
+background:#f8f9fa;
+border-left:5px solid @GetEventColor(item.Code);
+padding:15px;
+margin-bottom:15px;
+border-radius:6px;">
+
+      <div style="
+color:@GetEventColor(item.Code);
+font-size:1.2rem;
+font-weight:bold;
+margin-bottom:10px;">
+          
+            @item.Code - @item.Name
         </div>
-    }
+
+        <div style="
+font-size:0.9rem;
+color:#666;">
+
+            <strong>Identyfikator zdarzenia:</strong>
+            @item.EventId<br />
+
+            <strong>Identyfikator wiadomości:</strong>
+            @item.MessageIdentifier<br />
+
+            <strong>Data i czas zdarzenia:</strong>
+            @item.EventTime.ToString("dd.MM.yyyy HH:mm:ss")
+
+            <br />
+
+@if (item.IsError)
+{
+    <div style="
+        margin-top:10px;
+        padding:10px;
+        background:#ffe5e5;
+        border-left:5px solid red;
+        border-radius:4px;">
+
+        <strong>❌ Powód odrzucenia</strong>
+
+        <br />
+
+        <strong>Kod błędu:</strong>
+        @item.ErrorCode
+
+        <br />
+
+        <strong>Opis:</strong>
+        @item.ErrorDescription
+
+    </div>
 }
+
+        </div>
+
+    </div>
+}
+    }
 @if (!string.IsNullOrWhiteSpace(FileName))
 {
     <div class="report-card">
@@ -54,7 +141,7 @@
        <h2>📄 Raport Dowodowy e‑Doręczenia</h2>
        <p>
     <strong>Identyfikator wiadomości:</strong>
-    @FileName
+    @Events.FirstOrDefault()?.MessageIdentifier
 </p>
 
 <p>
@@ -66,36 +153,109 @@
             PURDE
         </p>
 
-        <p>
-            <strong>Status:</strong>
-            <span class="status-success">
-                ✅ DORĘCZONO
-            </span>
-        </p>
+        @if (!string.IsNullOrWhiteSpace(
+    Events.FirstOrDefault()?.SenderName))
+{
+   <p>
+    <strong>Nadawca:</strong>
+    @Events.First().SenderName
+</p>
+}
+
+@if (!string.IsNullOrWhiteSpace(
+    Events.FirstOrDefault()?.RecipientName))
+{
+    <p>
+        <strong>Adresat:</strong>
+        @Events.First().RecipientName
+    </p>
+}
+
+        @if (!string.IsNullOrWhiteSpace(
+    Events.FirstOrDefault()?.Category))
+{
+    <p>
+        <strong>Kategoria:</strong>
+
+        <span style="
+            background:#fff3cd;
+            padding:3px 8px;
+            border-radius:4px;
+            font-weight:bold;">
+
+            @(Events.First().Category)
+
+        </span>
+    </p>
+}
 
        <p>
-    <strong>Kompletność:</strong>
+    <strong>Status:</strong>
 
-    @if (IsComplete)
-    {
-        <span class="complete-success">
-            ✅ KOMPLETNA
-        </span>
-    }
-    else
-    {
-        <span style="color:red;font-weight:bold;">
-            ⚠ NIEKOMPLETNA
-        </span>
-    }
-
+    <span style="font-weight:bold;">
+        @GetDeliveryStatus()
+    </span>
 </p>
+<p>
+    <strong>Stan procesu:</strong>
+
+    <span style="font-weight:bold;">
+        @GetProcessState()
+    </span>
+</p>
+
+@if (Events.Any(x => x.IsError))
+{
+    var errorEvent = Events.First(x => x.IsError);
+
+    <div style="
+        margin-top:10px;
+        margin-bottom:15px;
+        padding:12px;
+        background:#ffe5e5;
+        border-left:5px solid #dc3545;
+        border-radius:4px;">
+
+        <strong>❌ Przyczyna odrzucenia</strong>
+
+        <br />
+
+        <strong>Kod błędu:</strong>
+        @errorEvent.ErrorCode
+
+        <br />
+
+        <strong>Opis:</strong>
+        @errorEvent.ErrorDescription
+
+    </div>
+}
 
         <h4>Oś czasu</h4>
 
-       <div class="timeline">
+     <div class="timeline">
 
-    @foreach (var item in Events)
+    @foreach (var item in Events
+        .OrderBy(x =>
+            x.Code switch
+            {
+                "A1" => 1,
+                "A2" => 2,
+
+                "B1" => 3,
+                "B2" => 4,
+                "B3" => 5,
+
+                "D1" => 6,
+                "D2" => 7,
+                "D3" => 8,
+                "D4" => 9,
+
+                "E1" => 10,
+                "E2" => 11,
+
+                _ => 99
+            }))
     {
         <div>
             ● @item.Code
@@ -117,6 +277,21 @@
         @PdfStatus
     </p>
 }
+<hr />
+
+<div style="
+    text-align:center;
+    font-size:0.8rem;
+    color:#777;
+    margin-top:20px;">
+
+    eDorRaport v1.0 RC
+
+    <br />
+
+    © Artur Augustyniak
+
+</div>
     </div>
 }
 @code
@@ -127,12 +302,77 @@
 
     private string PdfStatus = "";
 
-    private bool IsComplete = false;
 
-    private List<DeliveryEvent> Events =
-        new List<DeliveryEvent>();
+   private List<DeliveryEvent> Events =
+    new List<DeliveryEvent>();
 
+private string GetEventColor(string code)
+{
+    return code switch
+    {
+        "A1" or "A2" => "#0d6efd",
+        "B1" or "B2" or "B3" => "#6f42c1",
+        "D1" or "D2" or "D3" or "D4" => "#fd7e14",
+        "E1" or "E2" => "#198754",
+        _ => "#6c757d"
+    };
+}
 
+private string GetDeliveryStatus()
+{
+    var codes = Events
+        .Select(x => x.Code)
+        .ToHashSet();
+
+        if (codes.Contains("H.DW"))
+        return "❌ ODRZUCONO";
+
+    if (codes.Contains("E1"))
+        return "✅ DORĘCZONO";
+
+    if (codes.Contains("D3"))
+        return "🔔 POWIADOMIONO ADRESATA";
+
+    if (codes.Contains("D1"))
+        return "📬 GOTOWE DO ODBIORU";
+
+    if (codes.Contains("A1"))
+        return "📤 NADANO";
+
+    return "❓ NIEZNANY STATUS";
+}
+private string GetProcessState()
+{
+    var codes = Events
+        .Select(x => x.Code)
+        .ToHashSet();
+
+    if (codes.Contains("H.DW"))
+        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
+
+    if (codes.Contains("A2"))
+        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
+
+    if (codes.Contains("B2"))
+        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
+
+    if (codes.Contains("B3"))
+        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
+
+    if (codes.Contains("D2"))
+        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
+
+    if (codes.Contains("D4"))
+        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
+
+    if (codes.Contains("E2"))
+        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
+
+    if (codes.Contains("E1"))
+        return "✅ ZAKOŃCZONY";
+
+    return "⚠ W TOKU";
+}
   private async Task OnFileSelected(
     InputFileChangeEventArgs e)
 {
@@ -195,9 +435,6 @@ Events = Events
     .OrderBy(x => x.EventTime)
     .ToList();
 
-    IsComplete =
-    CompletenessService.IsComplete(Events);
-
         Status =
             $"Wczytano {Events.Count} zdarzeń";
     }
@@ -206,9 +443,46 @@ Events = Events
         Status = $"Błąd: {ex.Message}";
     }
 }
-
-    private void GeneratePdf()
+private DeliveryReport BuildReport()
+{
+    return new DeliveryReport
     {
-        PdfStatus = "✅ Raport PDF wygenerowany";
-    }
+        MessageIdentifier =
+            Events.FirstOrDefault()?.MessageIdentifier
+            ?? "",
+
+        Sender =
+            Events.FirstOrDefault()?.SenderName
+            ?? "",
+
+        Recipient =
+            Events.FirstOrDefault()?.RecipientName
+            ?? "",
+
+        ServiceType = "PURDE",
+
+        Status =
+            GetDeliveryStatus(),
+
+        ProcessState =
+            GetProcessState(),
+
+        GeneratedAt =
+            DateTime.Now,
+
+        Events =
+            Events
+    };
+}
+  private void GeneratePdf()
+{
+    var report =
+        BuildReport();
+
+    var pdf =
+        PdfService.GenerateReport(report);
+
+    PdfStatus =
+        $"✅ PDF wygenerowany ({pdf.Length} bajtów)";
+}
 }
