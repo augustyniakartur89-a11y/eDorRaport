@@ -387,6 +387,9 @@ private string GetProcessState()
 {
     try
     {
+        PdfStatus = "";
+
+Events.Clear();
         var extension =
     Path.GetExtension(e.File.Name)
         .ToLower();
@@ -403,10 +406,6 @@ using var memoryStream =
     new MemoryStream();
 
 await uploadedStream.CopyToAsync(memoryStream);
-
-memoryStream.Position = 0;
-
-Events.Clear();
 
 if (extension == ".zip")
 {
