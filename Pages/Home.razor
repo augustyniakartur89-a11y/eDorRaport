@@ -158,16 +158,25 @@ color:#666;">
 {
    <p>
     <strong>Nadawca:</strong>
-    @Events.First().SenderName
+   @(Events.FirstOrDefault(
+    x => !string.IsNullOrWhiteSpace(x.SenderName))
+    ?.SenderName)
+
 </p>
 }
 
 @if (!string.IsNullOrWhiteSpace(
-    Events.FirstOrDefault()?.RecipientName))
+    Events.FirstOrDefault(
+        x => !string.IsNullOrWhiteSpace(x.RecipientName))
+        ?.RecipientName))
 {
     <p>
         <strong>Adresat:</strong>
-        @Events.First().RecipientName
+
+        @(Events.FirstOrDefault(
+            x => !string.IsNullOrWhiteSpace(x.RecipientName))
+            ?.RecipientName)
+
     </p>
 }
 
@@ -451,13 +460,16 @@ private DeliveryReport BuildReport()
             Events.FirstOrDefault()?.MessageIdentifier
             ?? "",
 
-        Sender =
-            Events.FirstOrDefault()?.SenderName
-            ?? "",
+       Sender =
+    Events.FirstOrDefault(
+        x => !string.IsNullOrWhiteSpace(x.SenderName))
+        ?.SenderName ?? "",
 
-        Recipient =
-            Events.FirstOrDefault()?.RecipientName
-            ?? "",
+Recipient =
+    Events.FirstOrDefault(
+        x => !string.IsNullOrWhiteSpace(x.RecipientName))
+        ?.RecipientName ?? "",
+
 
         ServiceType = "PURDE",
 
@@ -474,15 +486,9 @@ private DeliveryReport BuildReport()
             Events
     };
 }
-  private void GeneratePdf()
+private void GeneratePdf()
 {
-    var report =
-        BuildReport();
-
-    var pdf =
-        PdfService.GenerateReport(report);
-
     PdfStatus =
-        $"✅ PDF wygenerowany ({pdf.Length} bajtów)";
+        "📄 Funkcja PDF zostanie udostępniona w wersji serwerowej.";
 }
 }

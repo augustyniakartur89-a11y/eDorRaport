@@ -104,13 +104,21 @@ RecipientName = recipientName,
             ?? string.Empty;
     }
 
-    private static string GetPersonOrCompanyName(
+   private static string GetPersonOrCompanyName(
     XElement? parent)
 {
     if (parent == null)
         return "";
 
-    var legalName = parent
+    var identity =
+        parent.Elements()
+              .FirstOrDefault(x =>
+                  x.Name.LocalName == "Identity");
+
+    if (identity == null)
+        return "";
+
+    var legalName = identity
         .Descendants()
         .FirstOrDefault(x =>
             x.Name.LocalName == "Attribute"
@@ -123,7 +131,7 @@ RecipientName = recipientName,
     if (!string.IsNullOrWhiteSpace(legalName))
         return legalName;
 
-    var firstName = parent
+    var firstName = identity
         .Descendants()
         .FirstOrDefault(x =>
             x.Name.LocalName == "Attribute"
@@ -133,7 +141,7 @@ RecipientName = recipientName,
         ?.Elements()
         .FirstOrDefault()?.Value;
 
-    var familyName = parent
+    var familyName = identity
         .Descendants()
         .FirstOrDefault(x =>
             x.Name.LocalName == "Attribute"
