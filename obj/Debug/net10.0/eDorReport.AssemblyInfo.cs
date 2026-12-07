@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("eDorReport")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+dab697681c2319e9f81045fc4430ff5a6a19c137")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8203e2c1d751f7b859f167620b2420fb0c230ad1")]
 [assembly: System.Reflection.AssemblyProductAttribute("eDorReport")]
 [assembly: System.Reflection.AssemblyTitleAttribute("eDorReport")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -425,6 +425,7 @@ if (extension == ".zip")
 }
 else if (extension == ".xml")
 {
+    memoryStream.Position = 0;
     using var reader =
         new StreamReader(memoryStream);
 
