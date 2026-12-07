@@ -24,7 +24,9 @@ jobs:
 
       - name: Publish
         run: dotnet publish -c Release -o publish
-
+      - name: Fix base href for GitHub Pages
+        run: |
+          sed -i 's|<base href="/" />|<base href="/eDorRaport/" />|g' publish/wwwroot/index.html
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v3
         with:
