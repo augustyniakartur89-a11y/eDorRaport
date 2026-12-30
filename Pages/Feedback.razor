@@ -53,7 +53,7 @@
         o przetwarzaniu danych osobowych.
     </label>
 </div>
- <button type="button" class="feedback-send" @onclick="Send" disabled="@sending">@(sending ? "Wysyłanie..." : "Wyślij opinię")</button>
+ <button type="button" class="feedback-send" disabled>@(sending ? "Wysyłanie..." : "Wyślij opinię")</button>
  <button type="button" @onclick="CopyDetails">Kopiuj szczegóły zgłoszenia</button>
  <p role="status" aria-live="polite">@result</p><p><a href="/">Powrót do analizy</a></p>
 </div>
