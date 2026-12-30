@@ -1,494 +1,236 @@
-﻿@page "/"
+@page "/"
+@using Microsoft.JSInterop
+@inject ZipService Zip
+@inject XmlParserService Parser
+@inject IJSRuntime JS
 
-@using Microsoft.AspNetCore.Components.Forms
-@using eDorReport.Models
-@using eDorReport.Services
-
-@inject ZipService ZipService
-@inject XmlParserService XmlParserService
-@inject PdfService PdfService
-
-
-<PageTitle>Generator Raportów Dowodowych e‑Doręczeń</PageTitle>
-
-<h1>eDorRaport</h1>
-
-<p style="
-font-size:1.1rem;
-color:#666;">
-    System analizy dowodów e‑Doręczeń
-</p>
-
-<p>
-    Wczytaj ZIP z dowodami e‑Doręczeń i przeanalizuj przebieg doręczenia.
-</p>
-
-<hr />
-
-<InputFile OnChange="OnFileSelected"
-           accept=".zip,.xml" />
-<hr />
-
-<div style="
-    margin-top:20px;
-    padding:15px;
-    background:#f8f9fa;
-    border-radius:6px;
-    font-size:0.9rem;">
-
-    <h5>ℹ️ O programie</h5>
-
-    <p>
-        eDorReport jest narzędziem do analizy dowodów
-        e‑Doręczeń umożliwiającym odczyt plików ZIP oraz XML,
-        analizę przebiegu procesu doręczenia, identyfikację
-        nadawcy i adresata, rozpoznawanie błędów technicznych
-        oraz ocenę statusu przesyłki.
-    </p>
-
-    <p>
-        <strong>Wersja:</strong> v1.0 RC
-    </p>
-
-    <p>
-        <strong>Autor:</strong> Artur Augustyniak
-    </p>
-
+<div class="container">
+<header class="hero">
+ <div class="brand"><span class="brand-mark">eD</span><span>eDorRaport <small>ANALIZA DOWODÓW</small></span></div>
+ <span class="version">Wersja testowa 1.2.28</span>
+ <h1>Dowody doręczeń. Wszystko w jednym miejscu.</h1>
+ <p>Analiza XML / ZIP, status doręczenia, chronologia, podpisy i raport do PDF. Przetwarzanie lokalne w przeglądarce.</p>
+</header>
+<div style="text-align:right; margin:15px 0;">
+    <a href="opinie"
+       class="help-toggle"
+       style="display:inline-block; text-decoration:none;">
+        Opinie i zgłoszenia
+    </a>
 </div>
+ <section class="help-section" aria-label="Pomoc i instrukcja">
+  <button type="button" class="help-toggle" @onclick="() => showHelp = !showHelp" aria-expanded="@showHelp">@(showHelp ? "Zamknij pomoc" : "Pomoc i instrukcja")</button>
+  @if(showHelp)
+  {
+   <div class="help-content">
+    <h2>Pomoc i instrukcja użytkownika</h2>
+    <h3>1. Jak korzystać z eDorRaport?</h3>
+    <ol>
+     <li>Wybierz pojedynczy plik XML albo archiwum ZIP z dowodami doręczenia.</li>
+     <li>Sprawdź numer przesyłki, nadawcę, adresata, status oraz daty.</li>
+     <li>Przejrzyj chronologię zdarzeń i komunikaty o niespójnościach.</li>
+     <li>Porównaj istotne ustalenia z oryginalnymi dowodami. Następnie użyj „Drukuj / zapisz jako PDF”.</li>
+    </ol>
+    <h3>2. Czego nie robić?</h3>
+    <ul>
+     <li>Nie traktuj raportu jako oryginalnego dowodu doręczenia ani potwierdzenia ważności podpisu elektronicznego.</li>
+     <li>Nie zakładaj, że samo nadanie oznacza doręczenie.</li>
+     <li>Nie ignoruj ostrzeżeń o duplikatach, brakujących identyfikatorach lub sprzecznych zdarzeniach.</li>
+     <li>Nie publikuj rzeczywistych XML, ZIP, podpisów ani danych osobowych na GitHubie i w publicznych zgłoszeniach.</li>
+    </ul>
+    <h3>3. Jak czytać wyniki?</h3>
+    <ul>
+     <li><strong>A1:</strong> informacja o nadaniu; nie potwierdza odbioru.</li>
+     <li><strong>E1 i Karta EPO:</strong> sprawdź rodzaj zdarzenia, odbiorcę i datę w treści źródłowej.</li>
+     <li><strong>BPOX:</strong> zwróć uwagę na udostępnienie i faktyczny odbiór, jeśli dowody je wskazują.</li>
+     <li><strong>H.DW:</strong> komunikat techniczny lub walidacyjny; przeczytaj kod i opis błędu.</li>
+     <li><strong>Status nieustalony:</strong> aplikacja nie ma wystarczających danych do rozstrzygnięcia; sprawdź źródła ręcznie.</li>
+    </ul>
+    <h3>4. Analiza zbiorcza i porządkowanie</h3>
+    <p>Spakuj wiele dowodów XML do jednego archiwum ZIP. Mogą dotyczyć jednej lub kilku przesyłek i występować w dowolnej kolejności. Aplikacja grupuje rozpoznane zdarzenia według identyfikatorów i wyświetla chronologię.</p>
+    <ul>
+     <li>A1, D1 i E1 jednej przesyłki: wspólne zestawienie zdarzeń.</li>
+     <li>Dowody różnych przesyłek: osobne grupy, jeżeli identyfikatory pozwalają je rozróżnić.</li>
+     <li>Identyczne pliki E1: ostrzeżenie o powtórzeniu treści, bez ponownego dodania zdarzenia.</li>
+     <li>Różne E1 tej samej przesyłki: ostrzeżenie wymagające ręcznego sprawdzenia.</li>
+     <li>Pliki błędne lub bez identyfikatora: komunikat o problemie, bez zgadywania powiązań.</li>
+    </ul>
+    <p>Porządkowanie dotyczy wyników w aplikacji, nie plików na dysku. Obsługiwany jest jeden wskazany plik XML albo jedno archiwum ZIP na analizę.</p>
+    <h3>5. Bezpieczeństwo i ograniczenia</h3>
+    <p>Analiza w tej wersji odbywa się lokalnie w aplikacji. Korzystaj wyłącznie z dokumentów, do których masz uprawnienia, i zgodnie z zasadami swojej instytucji. Przed publicznym wdrożeniem należy zweryfikować sposób przetwarzania danych i wymagania bezpieczeństwa.</p>
+    <p>Wydruk PDF jest zestawieniem informacyjnym, nie oryginalnym podpisanym dokumentem. Program nie weryfikuje kryptograficznie podpisów ani nie rozstrzyga skutków prawnych doręczenia.</p>
+    <h3>6. O programie</h3>
+    <p><strong>eDorRaport 1.2.28 TEST</strong> · Autor: Artur Augustyniak. Narzędzie pomocnicze do analizy XML/ZIP, osi czasu, identyfikatorów przesyłek i przygotowania raportu PDF.</p>
+   </div>
+  }
+ </section>
 
-@if (!string.IsNullOrWhiteSpace(FileName))
+ <section class="bulk-info">
+  <h2>Zbiorcza analiza i automatyczne porządkowanie</h2>
+  <p>Możesz wczytać pojedynczy XML albo jedno archiwum ZIP zawierające wiele plików XML, także pomieszanych dowodów różnych przesyłek. Nie musisz układać ich ręcznie.</p>
+  <p>eDorRaport odczytuje identyfikatory, grupuje rozpoznane zdarzenia według przesyłek i przedstawia je chronologicznie. Wykrywa identyczne treści XML, ostrzega o wielu E1, brakujących identyfikatorach i możliwych niespójnościach.</p>
+  <p><strong>Uwaga:</strong> błędne lub nierozpoznane dokumenty są zgłaszane w wynikach. Program nie poprawia plików źródłowych, nie przenosi ich na dysku i nie wybiera automatycznie prawidłowego dowodu w razie sprzeczności.</p>
+ </section>
+<section class="upload-panel">
+ <div><h2>Wczytaj dokument</h2><p>Wybierz XML lub ZIP z dowodami doręczenia.</p></div>
+ <InputFile OnChange="Load" accept=".xml,.zip" />
+ <p role="status">@status</p>
+</section>
+@if(errors.Count > 0)
 {
-    <p>
-        Wybrany plik:
-        <strong>@FileName</strong>
-    </p>
+ <section class="error"><h3>Problemy z odczytem</h3><ul>@foreach(var error in errors){<li>@error</li>}</ul></section>
 }
-
-<p>
-    Status: @Status
-</p>
-@if (Events.Any())
+@if(warnings.Count > 0)
 {
-    <h4>Odczytane zdarzenia</h4>
-
-  @foreach (var item in Events)
+ <section class="error"><h3>Kontrola spójności dokumentów</h3><ul>@foreach(var warning in warnings){<li>@warning</li>}</ul><p>Ostrzeżenia nie rozstrzygają, który dowód jest prawidłowy. Zachowaj dokumenty źródłowe do kontroli.</p></section>
+}
+@if(events.Count > 0)
 {
-    <div style="
-background:#f8f9fa;
-border-left:5px solid @GetEventColor(item.Code);
-padding:15px;
-margin-bottom:15px;
-border-radius:6px;">
-
-      <div style="
-color:@GetEventColor(item.Code);
-font-size:1.2rem;
-font-weight:bold;
-margin-bottom:10px;">
-          
-            @item.Code - @item.Name
-        </div>
-
-        <div style="
-font-size:0.9rem;
-color:#666;">
-
-            <strong>Identyfikator zdarzenia:</strong>
-            @item.EventId<br />
-
-            <strong>Identyfikator wiadomości:</strong>
-            @item.MessageIdentifier<br />
-
-            <strong>Data i czas zdarzenia:</strong>
-            @item.EventTime.ToString("dd.MM.yyyy HH:mm:ss")
-
-            <br />
-
-@if (item.IsError)
-{
-    <div style="
-        margin-top:10px;
-        padding:10px;
-        background:#ffe5e5;
-        border-left:5px solid red;
-        border-radius:4px;">
-
-        <strong>❌ Powód odrzucenia</strong>
-
-        <br />
-
-        <strong>Kod błędu:</strong>
-        @item.ErrorCode
-
-        <br />
-
-        <strong>Opis:</strong>
-        @item.ErrorDescription
-
+ @foreach(var group in events.GroupBy(x => string.IsNullOrWhiteSpace(x.MessageIdentifier) ? x.SourceFile : x.MessageIdentifier))
+ {
+  var items = group.OrderBy(x => x.EventTime ?? DateTimeOffset.MaxValue).ToList();
+  var sender = items.Select(x => x.SenderName).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "Nie ustalono";
+  var recipient = items.Select(x => x.RecipientName).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "Nie ustalono";
+  var puhTracking = items.Select(x => x.PuhTrackingNumber).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
+  var shipmentNumber = items.Select(x => x.ShipmentNumber).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
+  var purdeId = items.Select(x => x.PurdeIdentifier).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
+  var receiver = items.Select(x => x.ReceivedBy).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
+  var receiverRole = items.Select(x => x.ReceiverRole).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
+  var rejected = items.Any(x => x.Code == "H.DW" || x.IsError);
+  var epoDelivery = items.Any(x => x.Code == "EPO" && x.Name == "Doręczenie według Karty EPO");
+  var actualReceipt = items.Any(x => x.Code == "E1" || (x.Code == "BPOX" && x.Name == "Przekazanie według dowodu BPOX" && !string.IsNullOrWhiteSpace(x.ReceivedBy)));
+  var lastDelivery = items.Where(x => x.Code == "E1" || x.Code == "EPO" || (x.Code == "BPOX" && x.Name == "Przekazanie według dowodu BPOX")).OrderByDescending(x => x.EventTime).FirstOrDefault();
+  var available = items.FirstOrDefault(x => x.Code == "BPOX" && x.Name == "Udostępnienie do odbioru")?.EventTime;
+  var transfer = items.FirstOrDefault(x => x.Code == "BPOX" && x.Name == "Przekazanie według dowodu BPOX")?.EventTime;
+  var daysElapsed = available.HasValue && transfer.HasValue ? (transfer.Value.Date - available.Value.Date).Days : (int?)null;
+  var fiction = !rejected && !epoDelivery && !actualReceipt && ((daysElapsed.HasValue && daysElapsed.Value >= 14 && string.IsNullOrWhiteSpace(receiver)) || items.Any(x => x.HasDeemedDeliveryEvidence));
+  var notice = items.Where(x => x.Code == "D1" || x.Code == "D3").OrderByDescending(x => x.EventTime).FirstOrDefault();
+  var sending = items.Where(x => x.Code == "A1").OrderByDescending(x => x.EventTime).FirstOrDefault();
+  var label = rejected ? "Odrzucono przesyłkę" : epoDelivery ? "Doręczono według Karty EPO" : actualReceipt ? "Odebrano korespondencję" : fiction ? "Możliwa fikcja doręczenia – do weryfikacji" : notice != null ? "Powiadomienie / gotowe do odbioru" : sending != null ? "Przesyłka nadana – brak potwierdzenia doręczenia" : "Status odbioru nieustalony";
+  var css = rejected ? "status-error" : epoDelivery || actualReceipt ? "status-success" : fiction ? "status-warning" : "status-info";
+  var symbol = rejected ? "×" : epoDelivery || actualReceipt ? "✓" : fiction ? "!" : "i";
+  var time = rejected ? items.FirstOrDefault(x => x.IsError)?.EventTime : lastDelivery?.EventTime ?? notice?.EventTime ?? sending?.EventTime;
+  var signatureImage = items.Select(x => x.SignatureImageDataUrl).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
+  <section class="report">
+   <div class="print-heading"><p class="report-ref"><strong>Identyfikator zestawienia:</strong> @group.Key</p><div class="print-brand">eDorRaport | ANALIZA DOWODÓW DORĘCZENIA</div><h2>RAPORT Z ANALIZY DOWODÓW DORĘCZENIA</h2><p>Dokument informacyjny sporządzony na podstawie wczytanych danych źródłowych XML.</p></div>
+   <div class="status-banner @css"><span class="status-symbol" aria-hidden="true">@symbol</span><div><strong>@label</strong><p>@(time?.ToString("dd.MM.yyyy HH:mm:ss") ?? "Brak daty")</p></div></div>
+   <div class="section-kicker">I. DANE IDENTYFIKACYJNE PRZESYŁKI</div><h2>Karta doręczenia</h2>
+   <p class="identifier"><strong>Identyfikator grupy dowodów:</strong> @group.Key</p>
+   @if(!string.IsNullOrWhiteSpace(puhTracking)){<p class="identifier"><strong>Numer nadawczy PUH:</strong> @puhTracking</p>}
+   @if(!string.IsNullOrWhiteSpace(shipmentNumber)){<p class="identifier"><strong>Identyfikator przesyłki EPO (PUH, jeśli tak oznaczony w źródle):</strong> @shipmentNumber</p>}
+   @if(!string.IsNullOrWhiteSpace(purdeId)){<p class="identifier"><strong>Identyfikator wiadomości PURDE (PPSA):</strong> @purdeId</p>}
+   <div class="summary">
+    <div><strong>Nadawca</strong><p>@sender</p></div>
+    <div><strong>Adresat</strong><p>@recipient</p></div>
+    <div><strong>Osoba wskazana jako odbierająca</strong><p>@(receiver ?? "Nie ustalono")</p><small>@receiverRole</small></div>
+   </div>
+   <h3>II. Ustalenia dotyczące zdarzenia</h3>
+   <p class="formal-description">@(
+    rejected ? "W odczytanych dokumentach odnotowano błąd lub odrzucenie przesyłki. Szczegóły przedstawiono poniżej." :
+    epoDelivery ? "Na podstawie Karty EPO odnotowano zdarzenie doręczenia. Dane osoby odbierającej i sposób doręczenia przedstawiono zgodnie z adnotacją źródłową." :
+    actualReceipt ? "W odczytanych dowodach odnotowano otrzymanie korespondencji. Informacje o zdarzeniu przedstawiono na osi czasu." :
+    fiction ? "Chronologia dokumentów wskazuje na możliwość zastosowania reguły 14 dni. Ocena przesłanek prawnych wymaga odrębnej weryfikacji." :
+    sending != null ? "Odczytano dowód nadania A1. W dostarczonym zestawie nie ustalono potwierdzonego zdarzenia odbioru." :
+    "Na podstawie dostarczonych dokumentów nie ustalono sposobu odbioru korespondencji.")</p>
+   @if(epoDelivery)
+   {
+    <p class="delivery-state"><strong>Potwierdzenie EPO:</strong> dokument zawiera adnotację DORECZENIE. Sposób doręczenia i osobę wskazano na podstawie adnotacji źródłowej, bez oceny skutków prawnych.</p>
+   }
+   else if(actualReceipt)
+   {
+    <p class="delivery-state">Wykryto dowód odbioru. Szczegóły znajdują się na osi czasu.</p>
+   }
+   @if(fiction)
+   {
+    <div class="deemed-delivery"><h3>Analiza terminu 14 dni i możliwej fikcji doręczenia</h3>
+     <p>Data udostępnienia: @(available?.ToString("dd.MM.yyyy HH:mm:ss") ?? "Brak")</p>
+     <p>Data zdarzenia otrzymania: @(transfer?.ToString("dd.MM.yyyy HH:mm:ss") ?? "Brak")</p>
+     <p>Odstęp kalendarzowy: @(daysElapsed?.ToString() ?? "Nieustalony") dni.</p>
+     <p>Podstawa do sprawdzenia: art. 41 ust. 1 pkt 3 i art. 42 ust. 2 ustawy o doręczeniach elektronicznych. Sama chronologia nie dowodzi fikcji doręczenia.</p>
     </div>
-}
-
-        </div>
-
+   }
+   @if(items.Any(x => x.IsError))
+   {
+    <div class="error"><h3>Odrzucenie / błąd walidacji</h3>
+     @foreach(var problem in items.Where(x => x.IsError))
+     {
+      <p><strong>Kod:</strong> @problem.ErrorCode</p><p><strong>Opis:</strong> @problem.ErrorDescription</p>
+     }
     </div>
+   }
+   <h3>III. Chronologia zdarzeń</h3>
+   <table><thead><tr><th>Data i godzina</th><th>Kod</th><th>Zdarzenie</th><th>Źródło</th></tr></thead><tbody>
+   @foreach(var ev in items)
+   {
+    <tr><td>@(ev.EventTime?.ToString("dd.MM.yyyy HH:mm:ss") ?? "Brak daty")</td><td>@ev.Code</td><td>@(ev.Code == "BPOX" && ev.Name == "Przekazanie według dowodu BPOX" && !string.IsNullOrWhiteSpace(ev.ReceivedBy) ? "Odebrano korespondencję (BPOX)" : ev.Name)</td><td>@ev.SourceFile</td></tr>
+   }
+   </tbody></table>
+   @if(items.Any(x => x.Code == "EPO"))
+   {
+   <h3>IV. Podpis odbiorcy z Karty EPO</h3>
+   @if(!string.IsNullOrWhiteSpace(signatureImage))
+   {
+    <div class="signature-image"><img src="@signatureImage" alt="Obraz podpisu odręcznego osadzony w źródłowym XML" /><p>Obraz z pola PodpisObraz. Nie jest to nowy podpis elektroniczny.</p></div>
+   }
+   else
+   {
+    <p>Nie znaleziono obsługiwanego obrazu podpisu PNG w rozpoznanych polach.</p>
+   }
+   }
+   <h3>V. Podpis elektroniczny XML / pieczęć</h3>
+   @foreach(var ev in items.Where(x => !string.IsNullOrWhiteSpace(x.SignatureInfo)).GroupBy(x => x.SourceFile).Select(x => x.First()))
+   {
+    <p class="signature-meta"><strong>@ev.SourceFile:</strong> @ev.SignatureInfo</p>
+   }
+   <p class="legal-note">VI. Zastrzeżenia: Raport informacyjny. Nie przeprowadzono weryfikacji kryptograficznej ani prawnej. Godziny bez strefy w źródle nie potwierdzają konkretnej strefy czasowej.</p>
+  </section>
+ }
+ <div class="export-panel"><button @onclick="Print">Drukuj / zapisz jako PDF</button><span>W oknie drukowania wybierz „Zapisz jako PDF”.</span></div>
 }
-    }
-@if (!string.IsNullOrWhiteSpace(FileName))
-{
-    <div class="report-card">
-
-
-       <h2>📄 Raport Dowodowy e‑Doręczenia</h2>
-       <p>
-    <strong>Identyfikator wiadomości:</strong>
-    @Events.FirstOrDefault()?.MessageIdentifier
-</p>
-
-<p>
-    <strong>Data analizy:</strong>
-    @DateTime.Now.ToString("dd.MM.yyyy HH:mm")
-</p>
-        <p>
-            <strong>Typ:</strong>
-            PURDE
-        </p>
-
-        @if (!string.IsNullOrWhiteSpace(
-    Events.FirstOrDefault()?.SenderName))
-{
-   <p>
-    <strong>Nadawca:</strong>
-   @(Events.FirstOrDefault(
-    x => !string.IsNullOrWhiteSpace(x.SenderName))
-    ?.SenderName)
-
-</p>
-}
-
-@if (!string.IsNullOrWhiteSpace(
-    Events.FirstOrDefault(
-        x => !string.IsNullOrWhiteSpace(x.RecipientName))
-        ?.RecipientName))
-{
-    <p>
-        <strong>Adresat:</strong>
-
-        @(Events.FirstOrDefault(
-            x => !string.IsNullOrWhiteSpace(x.RecipientName))
-            ?.RecipientName)
-
-    </p>
-}
-
-        @if (!string.IsNullOrWhiteSpace(
-    Events.FirstOrDefault()?.Category))
-{
-    <p>
-        <strong>Kategoria:</strong>
-
-        <span style="
-            background:#fff3cd;
-            padding:3px 8px;
-            border-radius:4px;
-            font-weight:bold;">
-
-            @(Events.First().Category)
-
-        </span>
-    </p>
-}
-
-       <p>
-    <strong>Status:</strong>
-
-    <span style="font-weight:bold;">
-        @GetDeliveryStatus()
-    </span>
-</p>
-<p>
-    <strong>Stan procesu:</strong>
-
-    <span style="font-weight:bold;">
-        @GetProcessState()
-    </span>
-</p>
-
-@if (Events.Any(x => x.IsError))
-{
-    var errorEvent = Events.First(x => x.IsError);
-
-    <div style="
-        margin-top:10px;
-        margin-bottom:15px;
-        padding:12px;
-        background:#ffe5e5;
-        border-left:5px solid #dc3545;
-        border-radius:4px;">
-
-        <strong>❌ Przyczyna odrzucenia</strong>
-
-        <br />
-
-        <strong>Kod błędu:</strong>
-        @errorEvent.ErrorCode
-
-        <br />
-
-        <strong>Opis:</strong>
-        @errorEvent.ErrorDescription
-
-    </div>
-}
-
-        <h4>Oś czasu</h4>
-
-     <div class="timeline">
-
-    @foreach (var item in Events
-        .OrderBy(x =>
-            x.Code switch
-            {
-                "A1" => 1,
-                "A2" => 2,
-
-                "B1" => 3,
-                "B2" => 4,
-                "B3" => 5,
-
-                "D1" => 6,
-                "D2" => 7,
-                "D3" => 8,
-                "D4" => 9,
-
-                "E1" => 10,
-                "E2" => 11,
-
-                _ => 99
-            }))
-    {
-        <div>
-            ● @item.Code
-            -
-            @item.Name
-            (@item.EventTime.ToString("dd.MM.yyyy HH:mm"))
-        </div>
-    }
-
+<footer class="author-footer"><strong>eDorRaport</strong> · Autor: Artur Augustyniak · Wersja testowa 1.2.28</footer>
 </div>
-
-       <button class="btn btn-primary"
-        @onclick="GeneratePdf">
-    Generuj PDF
-</button>
-@if (!string.IsNullOrWhiteSpace(PdfStatus))
-{
-    <p style="color:green;font-weight:bold;margin-top:10px;">
-        @PdfStatus
-    </p>
-}
-<hr />
-
-<div style="
-    text-align:center;
-    font-size:0.8rem;
-    color:#777;
-    margin-top:20px;">
-
-    eDorRaport v1.0 RC
-
-    <br />
-
-    © Artur Augustyniak
-
-</div>
-    </div>
-}
-@code
-{
-    private string Status = "Oczekiwanie na plik";
-
-    private string? FileName;
-
-    private string PdfStatus = "";
-
-
-   private List<DeliveryEvent> Events =
-    new List<DeliveryEvent>();
-
-private string GetEventColor(string code)
-{
-    return code switch
-    {
-        "A1" or "A2" => "#0d6efd",
-        "B1" or "B2" or "B3" => "#6f42c1",
-        "D1" or "D2" or "D3" or "D4" => "#fd7e14",
-        "E1" or "E2" => "#198754",
-        _ => "#6c757d"
-    };
-}
-
-private string GetDeliveryStatus()
-{
-    var codes = Events
-        .Select(x => x.Code)
-        .ToHashSet();
-
-        if (codes.Contains("H.DW"))
-        return "❌ ODRZUCONO";
-
-    if (codes.Contains("E1"))
-        return "✅ DORĘCZONO";
-
-    if (codes.Contains("D3"))
-        return "🔔 POWIADOMIONO ADRESATA";
-
-    if (codes.Contains("D1"))
-        return "📬 GOTOWE DO ODBIORU";
-
-    if (codes.Contains("A1"))
-        return "📤 NADANO";
-
-    return "❓ NIEZNANY STATUS";
-}
-private string GetProcessState()
-{
-    var codes = Events
-        .Select(x => x.Code)
-        .ToHashSet();
-
-    if (codes.Contains("H.DW"))
-        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
-
-    if (codes.Contains("A2"))
-        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
-
-    if (codes.Contains("B2"))
-        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
-
-    if (codes.Contains("B3"))
-        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
-
-    if (codes.Contains("D2"))
-        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
-
-    if (codes.Contains("D4"))
-        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
-
-    if (codes.Contains("E2"))
-        return "❌ ZAKOŃCZONY NIEPOWODZENIEM";
-
-    if (codes.Contains("E1"))
-        return "✅ ZAKOŃCZONY";
-
-    return "⚠ W TOKU";
-}
-  private async Task OnFileSelected(
-    InputFileChangeEventArgs e)
-{
-    try
-    {
-        PdfStatus = "";
-
-Events.Clear();
-        var extension =
-    Path.GetExtension(e.File.Name)
-        .ToLower();
-        
-        FileName = e.File.Name;
-
-        Status = "Przetwarzanie ZIP...";
-
-       using var uploadedStream =
-    e.File.OpenReadStream(
-        maxAllowedSize: 50 * 1024 * 1024);
-
-using var memoryStream =
-    new MemoryStream();
-
-await uploadedStream.CopyToAsync(memoryStream);
-
-if (extension == ".zip")
-{
-    var xmlFiles =
-        await ZipService
-            .ReadXmlFilesAsync(memoryStream);
-
-    foreach (var xmlFile in xmlFiles)
-    {
-        var deliveryEvent =
-            XmlParserService.Parse(
-                xmlFile.Content,
-                xmlFile.FileName);
-
-        Events.Add(deliveryEvent);
-    }
-}
-else if (extension == ".xml")
-{
-    memoryStream.Position = 0;
-    using var reader =
-        new StreamReader(memoryStream);
-
-    var xmlContent =
-        await reader.ReadToEndAsync();
-
-    var deliveryEvent =
-        XmlParserService.Parse(
-            xmlContent,
-            e.File.Name);
-
-    Events.Add(deliveryEvent);
-}
-
-Events = Events
-    .OrderBy(x => x.EventTime)
-    .ToList();
-
-        Status =
-            $"Wczytano {Events.Count} zdarzeń";
-    }
-    catch (Exception ex)
-    {
-        Status = $"Błąd: {ex.Message}";
-    }
-}
-private DeliveryReport BuildReport()
-{
-    return new DeliveryReport
-    {
-        MessageIdentifier =
-            Events.FirstOrDefault()?.MessageIdentifier
-            ?? "",
-
-       Sender =
-    Events.FirstOrDefault(
-        x => !string.IsNullOrWhiteSpace(x.SenderName))
-        ?.SenderName ?? "",
-
-Recipient =
-    Events.FirstOrDefault(
-        x => !string.IsNullOrWhiteSpace(x.RecipientName))
-        ?.RecipientName ?? "",
-
-
-        ServiceType = "PURDE",
-
-        Status =
-            GetDeliveryStatus(),
-
-        ProcessState =
-            GetProcessState(),
-
-        GeneratedAt =
-            DateTime.Now,
-
-        Events =
-            Events
-    };
-}
-private void GeneratePdf()
-{
-    PdfStatus =
-        "📄 Funkcja PDF zostanie udostępniona w wersji serwerowej.";
-}
+@code {
+ private bool showHelp = false;
+ private List<DeliveryEvent> events = new();
+ private List<string> errors = new();
+ private List<string> warnings = new();
+ private HashSet<string> hashes = new(StringComparer.Ordinal);
+ private string status = "Oczekiwanie na plik";
+ private async Task Load(InputFileChangeEventArgs e)
+ {
+  events.Clear(); errors.Clear(); warnings.Clear(); hashes.Clear(); status = "Analiza...";
+  try {
+   using var stream = e.File.OpenReadStream(50 * 1024 * 1024);
+   using var memory = new MemoryStream();
+   await stream.CopyToAsync(memory); memory.Position = 0;
+   if(e.File.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) {
+    foreach(var item in await Zip.ReadXmlFilesAsync(memory)) TryParse(item.Content,item.FileName);
+   } else if(e.File.Name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)) {
+    using var reader = new StreamReader(memory);
+    TryParse(await reader.ReadToEndAsync(),e.File.Name);
+   } else errors.Add("Nieobsługiwany format pliku.");
+   foreach(var g in events.Where(x => !string.IsNullOrWhiteSpace(x.MessageIdentifier)).GroupBy(x => x.MessageIdentifier)) {
+    var distinctE1 = g.Where(x => x.Code == "E1").Select(x => x.SourceFile).Distinct().ToList();
+    if(distinctE1.Count > 1) warnings.Add("Przesylka " + g.Key + ": wiele plikow E1; sprawdz identyfikatory i daty dowodow.");
+    if(g.Any(x => x.IsError) && g.Any(x => x.Code == "E1" || x.Code == "EPO"))
+      warnings.Add("Przesylka " + g.Key + ": dowod odbioru oraz zdarzenie bledu/odrzucenia; wymagana kontrola chronologii.");
+    foreach(var duplicateId in g.Where(x => !string.IsNullOrWhiteSpace(x.EventId)).GroupBy(x => x.EventId).Where(x => x.Select(y => y.SourceFile).Distinct().Count() > 1))
+      warnings.Add("Przesylka " + g.Key + ": ten sam identyfikator dowodu wystepuje w kilku plikach.");
+   }
+   status = $"Odczytano {events.Count} zdarzeń. Ostrzeżenia: {warnings.Count}. Błędy: {errors.Count}.";
+  } catch(Exception ex) { status = "Błąd: " + ex.Message; }
+ }
+ private void TryParse(string xml,string name) {
+  try {
+   // Identyczna zawartosc XML nie tworzy ponownie zdarzen.
+   var digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(xml)));
+   if(!hashes.Add(digest)) { warnings.Add(name + ": identyczna zawartosc XML, pominieto powtorzenie w osi czasu."); return; }
+   var parsed = Parser.ParseAll(xml,name);
+   if(parsed.Any(x => string.IsNullOrWhiteSpace(x.MessageIdentifier)))
+     warnings.Add(name + ": brak identyfikatora przesylki; nie laczono automatycznie z innymi dokumentami.");
+   events.AddRange(parsed);
+  }
+  catch(Exception ex) { errors.Add(name + ": " + ex.Message); }
+ }
+ private async Task Print() => await JS.InvokeVoidAsync("print");
 }
