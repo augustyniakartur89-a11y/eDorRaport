@@ -1,0 +1,115 @@
+@page "/opinie"
+@using Microsoft.JSInterop
+@using Microsoft.AspNetCore.Components.Forms
+@inject IJSRuntime JS
+<PageTitle>Opinie i zgłoszenia | eDorRaport</PageTitle>
+<div class="feedback-page">
+ <h1>Opinie i zgłoszenia</h1>
+ <p>Pomóż rozwijać eDorRaport. Oceń aplikację, zgłoś błąd lub zaproponuj ulepszenie.</p>
+ <p class="feedback-warning">Nie wpisuj danych osobowych z dokumentów urzędowych, numerów spraw, identyfikatorów przesyłek ani treści XML. Zrzut ekranu nie jest wysyłany.</p>
+ <div class="feedback-field"><label for="kind">Rodzaj zgłoszenia</label><select id="kind" @bind="kind" disabled="@sending"><option>Opinia</option><option>Zgłoszenie błędu</option><option>Propozycja funkcji</option></select></div>
+ <div class="feedback-field"><label for="rating">Ocena (1–5)</label><select id="rating" @bind="rating" disabled="@sending"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+ <div class="feedback-field"><label for="name">Imię i nazwisko (opcjonalnie)</label><input id="name" maxlength="120" @bind="fullName" disabled="@sending" /></div>
+ <div class="feedback-field"><label for="department">Dział / komórka (opcjonalnie)</label><input id="department" maxlength="120" @bind="department" disabled="@sending" /></div>
+ <div class="feedback-field"><label for="office">Kod urzędu (opcjonalnie)</label><input id="office" maxlength="40" @bind="officeCode" disabled="@sending" /></div>
+ <div class="feedback-field"><label for="email">E-mail (opcjonalnie)</label><input id="email" type="email" maxlength="200" @bind="email" disabled="@sending" /></div>
+ @if(kind == "Zgłoszenie błędu")
+ {
+  <div class="feedback-field"><label for="steps">Co próbowałeś zrobić?</label><textarea id="steps" rows="3" maxlength="1000" @bind="steps" disabled="@sending"></textarea></div>
+  <div class="feedback-field"><label for="actual">Co się wydarzyło? Jaki komunikat zobaczyłeś?</label><textarea id="actual" rows="3" maxlength="1000" @bind="actual" disabled="@sending"></textarea></div>
+ <div class="feedback-field">
+    <strong>Chcesz przesłać zrzut ekranu błędu?</strong>
+
+    <p>
+        Jeśli trudno opisać problem, możesz samodzielnie
+        przesłać zanonimizowany zrzut ekranu na adres:
+    </p>
+
+    <p><strong>edorraport@outlook.com</strong></p>
+
+    <button type="button" @onclick="CopyEmail">
+        Kopiuj adres e-mail
+    </button>
+
+    <p>
+        Przed wysłaniem usuń dane osobowe, numery spraw
+        i przesyłek. Nie dołączaj oryginalnych XML ani ZIP.
+    </p>
+</div>
+  @if(!string.IsNullOrEmpty(previewError)){<p role="alert">@previewError</p>}
+  @if(!string.IsNullOrEmpty(previewUrl)) {<div><img src="@previewUrl" alt="Lokalny podgląd wybranego zrzutu ekranu" style="max-width:100%;max-height:260px"/><p>Obraz nie zostanie dołączony do zgłoszenia.</p><button type="button" @onclick="ClearPreview">Usuń podgląd</button></div>}
+ }
+ <div class="feedback-field"><label for="message">Treść zgłoszenia</label><textarea id="message" rows="5" maxlength="2000" @bind="message" disabled="@sending"></textarea></div>
+
+ <p>Wysłanie danych kontaktowych jest dobrowolne. Przed publicznym udostępnieniem formularza należy opublikować informacje o przetwarzaniu danych.</p>
+ <div class="feedback-field">
+    <label for="privacy">
+        <input id="privacy"
+               type="checkbox"
+               @bind="privacyAccepted"
+               disabled="@sending"
+               style="width:auto; margin-right:8px;" />
+        Potwierdzam zapoznanie się z informacją
+        o przetwarzaniu danych osobowych.
+    </label>
+</div>
+ <button type="button" class="feedback-send" @onclick="Send" disabled="@sending">@(sending ? "Wysyłanie..." : "Wyślij opinię")</button>
+ <button type="button" @onclick="CopyDetails">Kopiuj szczegóły zgłoszenia</button>
+ <p role="status" aria-live="polite">@result</p><p><a href="/">Powrót do analizy</a></p>
+</div>
+<style>
+.feedback-page{max-width:750px;margin:2rem auto;padding:2rem;background:#fff;border-radius:14px;box-shadow:0 4px 22px #152d4a14;color:#1c3048}.feedback-page h1{color:#173e6a}.feedback-field{display:flex;flex-direction:column;gap:6px;margin:18px 0}.feedback-field label{font-weight:650}.feedback-field input,.feedback-field select,.feedback-field textarea{padding:11px;border:1px solid #aab9c9;border-radius:7px;font:inherit;width:100%;box-sizing:border-box}.feedback-warning{padding:14px;border-left:4px solid #c28a1d;background:#fff8e9}.feedback-send{background:#175a92;color:white;padding:12px 22px;border:0;border-radius:8px;cursor:pointer}.feedback-send:disabled{opacity:.6}@@media print{.feedback-page{display:none}}
+</style>
+@code {
+ private string kind="Opinia",rating="5",email="",message="",fullName="",department="",officeCode="",steps="",actual="",result="",previewUrl="",previewError="";
+private bool sending;
+private bool privacyAccepted = false; private async Task PreviewImage(InputFileChangeEventArgs e) {
+  previewUrl="";previewError="";
+  try {
+   var file=e.File;
+   if(file.ContentType != "image/png" && file.ContentType != "image/jpeg") {previewError="Dozwolone są wyłącznie PNG i JPG.";return;}
+   if(file.Size > 5*1024*1024) {previewError="Plik przekracza 5 MB.";return;}
+   using var stream=file.OpenReadStream(5*1024*1024);
+   using var memory=new MemoryStream();await stream.CopyToAsync(memory);
+   previewUrl="data:"+file.ContentType+";base64,"+Convert.ToBase64String(memory.ToArray());
+  } catch {previewError="Nie udało się wyświetlić podglądu.";}
+ }
+ private void ClearPreview(){previewUrl="";previewError="";}
+ private string Details() => kind == "Zgłoszenie błędu" ? "Co próbowano zrobić: "+steps.Trim()+"\nCo się wydarzyło: "+actual.Trim()+"\nOpis: "+message.Trim() : message.Trim();
+ private async Task CopyDetails(){try{await JS.InvokeVoidAsync("edorFeedback.copy",Details());result="Skopiowano opis (bez obrazu).";}catch{result="Nie udało się skopiować opisu.";}}
+private async Task CopyEmail()
+{
+    try
+    {
+        await JS.InvokeVoidAsync(
+            "edorFeedback.copy",
+            "edorraport@outlook.com"
+        );
+
+        result = "Skopiowano adres e-mail.";
+    }
+    catch
+    {
+        result = "Nie udało się skopiować adresu.";
+    }
+}
+ private async Task Send()
+{
+    if (sending) return;
+
+    if (!privacyAccepted)
+    {
+        result = "Przed wysłaniem zapoznaj się z informacją o przetwarzaniu danych osobowych.";
+        return;
+    }
+  if(Details().Trim().Length<5){result="Wpisz co najmniej 5 znaków opisu.";return;}
+  sending=true;result="Wysyłanie zgłoszenia...";
+  try {
+   var response=await JS.InvokeAsync<FeedbackResponse>("edorFeedback.send",kind,rating,email.Trim(),Details(),fullName.Trim(),department.Trim(),officeCode.Trim());
+   if(response.Success){result="Zgłoszenie zostało przyjęte przez Formspree. Obraz nie został wysłany.";message="";steps="";actual="";ClearPreview();}
+   else result="Nie udało się wysłać zgłoszenia. "+(response.Message??"Spróbuj ponownie.");
+  }catch{result="Nie udało się nawiązać połączenia z usługą opinii.";}
+  finally{sending=false;}
+ }
+ private sealed class FeedbackResponse {public bool Success{get;set;}public string? Message{get;set;}}
+}
